@@ -2,8 +2,7 @@ name: Sync A
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "12,52 * * * *"
+  
 
 permissions:
   contents: write
