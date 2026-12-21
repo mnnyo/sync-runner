@@ -3,7 +3,7 @@ name: Sync A
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/45 * * * *"
+    - cron: "12,52 * * * *"
 
 permissions:
   contents: write
@@ -38,7 +38,8 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_ONLY_ERROR: ${{ vars.TG_ONLY_ERROR || secrets.TG_ONLY_ERROR || 'false' }}
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          UNRELIABLECODE_EMAIL: ${{ secrets.UNRELIABLECODE_EMAIL }}
+          UNRELIABLECODE_PASSWORD: ${{ secrets.UNRELIABLECODE_PASSWORD }}
         run: cd _task/uc && bash run.sh
       - name: Fallback alert
         if: failure() && steps.task.outcome != 'failure'
