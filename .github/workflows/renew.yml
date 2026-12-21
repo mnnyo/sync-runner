@@ -1,0 +1,69 @@
+name: Sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "48 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Checkout task files
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.TASK_REPO }}
+          token: ${{ secrets.TASK_PAT }}
+          path: _task
+          persist-credentials: false
+      - name: Run task
+        id: task
+        env:
+          TZ: Asia/Shanghai
+          SUB_URL: ${{ secrets.SUB_URL }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_ONLY_ERROR: ${{ vars.TG_ONLY_ERROR || secrets.TG_ONLY_ERROR || 'false' }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: cd _task/renew && bash run.sh
+      - name: Fallback alert
+        if: failure() && steps.task.outcome != 'failure'
+        continue-on-error: true
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          if [ -n "$TG_BOT_TOKEN" ] && [ -n "$TG_CHAT_ID" ]; then
+            curl -sS -m 15 "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TG_CHAT_ID}" \
+              --data-urlencode "text=❌ Sync workflow failed before task ran (checkout or setup error)." >/dev/null || true
+          fi
+      - name: Keepalive commit (every 7 days)
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          last=$(git log -1 --format=%ct 2>/dev/null || echo 0)
+          now=$(date -u +%s)
+          if [ -z "$last" ] || [ $((now - last)) -gt 604800 ]; then
+            date -u +"%Y-%m-%dT%H:%M:%SZ" > .keepalive
+            git add .keepalive
+            git commit -m "chore: keepalive"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "last commit $((now - last))s ago, skip keepalive"
+          fi
