@@ -1,21 +1,21 @@
-name: Sync
+name: Sync A
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "48 * * * *"
+    - cron: "*/45 * * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: sync
+  group: sync-a
   cancel-in-progress: true
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 4
     steps:
       - name: Checkout workspace
         uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_ONLY_ERROR: ${{ vars.TG_ONLY_ERROR || secrets.TG_ONLY_ERROR || 'false' }}
           SECRETS_JSON: ${{ toJSON(secrets) }}
-        run: cd _task/renew && bash run.sh
+        run: cd _task/uc && bash run.sh
       - name: Fallback alert
         if: failure() && steps.task.outcome != 'failure'
         continue-on-error: true
@@ -50,7 +50,7 @@ jobs:
           if [ -n "$TG_BOT_TOKEN" ] && [ -n "$TG_CHAT_ID" ]; then
             curl -sS -m 15 "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
               --data-urlencode "chat_id=${TG_CHAT_ID}" \
-              --data-urlencode "text=❌ Sync workflow failed before task ran (checkout or setup error)." >/dev/null || true
+              --data-urlencode "text=❌ Sync A workflow failed before task ran (checkout or setup error)." >/dev/null || true
           fi
       - name: Keepalive commit (every 7 days)
         if: always()
@@ -63,6 +63,7 @@ jobs:
             date -u +"%Y-%m-%dT%H:%M:%SZ" > .keepalive
             git add .keepalive
             git commit -m "chore: keepalive"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "last commit $((now - last))s ago, skip keepalive"
