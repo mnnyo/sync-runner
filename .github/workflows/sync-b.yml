@@ -38,7 +38,8 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_ONLY_ERROR: ${{ vars.TG_ONLY_ERROR || secrets.TG_ONLY_ERROR || 'false' }}
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          AXENTHOST_EMAIL: ${{ secrets.AXENTHOST_EMAIL }}
+          AXENTHOST_PASSWORD: ${{ secrets.AXENTHOST_PASSWORD }}
         run: cd _task/axent && bash run.sh
       - name: Fallback alert
         if: failure() && steps.task.outcome != 'failure'
