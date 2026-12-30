@@ -2,7 +2,7 @@ name: Sync B
 
 on:
   workflow_dispatch:
- 
+
 permissions:
   contents: write
 
@@ -12,8 +12,8 @@ concurrency:
 
 jobs:
   run:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout workspace
         uses: actions/checkout@v4
@@ -30,6 +30,7 @@ jobs:
           persist-credentials: false
       - name: Run task
         id: task
+        shell: bash
         env:
           TZ: Asia/Shanghai
           SUB_URL: ${{ secrets.SUB_URL }}
@@ -42,6 +43,7 @@ jobs:
       - name: Fallback alert
         if: failure() && steps.task.outcome != 'failure'
         continue-on-error: true
+        shell: bash
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
@@ -53,6 +55,7 @@ jobs:
           fi
       - name: Keepalive commit (every 7 days)
         if: always()
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
